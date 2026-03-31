@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>病历自我防御预检报告</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --card-bg: #f8f9fa;
+            --border-color: #dee2e6;
+            --high-risk: #dc3545;
+            --medium-risk: #ffc107;
+            --low-risk: #28a745;
+            --accent: #0066cc;
+            --code-bg: #f4f4f4;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a2e;
+            --text-color: #e0e0e0;
+            --card-bg: #252538;
+            --border-color: #3d3d5c;
+            --code-bg: #2d2d44;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-card .number {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .summary-card.high-risk .number { color: var(--high-risk); }
+        .summary-card.medium-risk .number { color: var(--medium-risk); }
+        .summary-card.low-risk .number { color: var(--low-risk); }
+        .summary-card.total .number { color: var(--accent); }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .chart-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .critiques-section {
+            margin-bottom: 30px;
+        }
+
+        .critiques-section h2 {
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+        }
+
+        .critique-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .critique-header {
+            padding: 15px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .critique-header:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        [data-theme="dark"] .critique-header:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .critique-header .risk-badge {
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .risk-badge.high { background: var(--high-risk); color: white; }
+        .risk-badge.medium { background: var(--medium-risk); color: #333; }
+        .risk-badge.low { background: var(--low-risk); color: white; }
+
+        .critique-body {
+            padding: 0 20px 20px;
+            display: none;
+        }
+
+        .critique-card.open .critique-body {
+            display: block;
+        }
+
+        .critique-card .arrow {
+            transition: transform 0.3s;
+        }
+
+        .critique-card.open .arrow {
+            transform: rotate(180deg);
+        }
+
+        .critique-detail {
+            margin-bottom: 12px;
+        }
+
+        .critique-detail strong {
+            display: inline-block;
+            min-width: 90px;
+        }
+
+        .quote-block {
+            background: var(--code-bg);
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+            border-left: 4px solid var(--accent);
+            font-style: italic;
+        }
+
+        mark.highlight {
+            background: #fff3cd;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        [data-theme="dark"] mark.highlight {
+            background: #5a4a00;
+        }
+
+        .preview-section {
+            margin-top: 30px;
+        }
+
+        .preview-section h2 {
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+
+        .preview-text {
+            background: var(--code-bg);
+            padding: 20px;
+            border-radius: 10px;
+            white-space: pre-wrap;
+            font-family: "SF Mono", Monaco, Consolas, monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .dimension-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .dimension-tag {
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙 暗黑模式</button>
+
+    <div class="header">
+        <h1>🩺 病历自我防御预检报告</h1>
+        <p>LLM 扮演上级医生 · 多维度质疑生成</p>
+    </div>
+
+    {% if summary.total_critiques == 0 %}
+    <div class="empty-state">
+        <div class="icon">✅</div>
+        <h2>未发现明显质疑点</h2>
+        <p>病历整体质量良好，请继续保持。</p>
+    </div>
+    {% else %}
+    <div class="summary-cards">
+        <div class="summary-card total">
+            <div class="number">{{ summary.total_critiques }}</div>
+            <div>质疑总数</div>
+        </div>
+        <div class="summary-card high-risk">
+            <div class="number">{{ summary.high_risk }}</div>
+            <div>🔴 高风险</div>
+        </div>
+        <div class="summary-card medium-risk">
+            <div class="number">{{ summary.medium_risk }}</div>
+            <div>🟡 中风险</div>
+        </div>
+        <div class="summary-card low-risk">
+            <div class="number">{{ summary.low_risk }}</div>
+            <div>🟢 低风险</div>
+        </div>
+    </div>
+
+    <div class="charts-container">
+        <div class="chart-card">
+            <h3>📊 风险分布</h3>
+            <div id="pie-chart">
+                <svg viewBox="0 0 200 200" style="width: 100%; max-width: 250px; display: block; margin: 0 auto;">
+                    {{ pie_chart_svg | safe }}
+                </svg>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h3>📈 各维度质疑数量</h3>
+            <div id="bar-chart">
+                {{ bar_chart_svg | safe }}
+            </div>
+        </div>
+    </div>
+
+    {% if summary.dimensions_covered %}
+    <div class="dimension-summary">
+        <strong>覆盖维度：</strong>
+        {% for dim in summary.dimensions_covered %}
+        <span class="dimension-tag">{{ dimension_names.get(dim, dim) }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="critiques-section">
+        <h2>📋 质疑清单</h2>
+        {% for item in critiques %}
+        <div class="critique-card" onclick="toggleCard(this)">
+            <div class="critique-header">
+                <div>
+                    <strong>{{ dimension_names.get(item.dimension, item.dimension) }}</strong>
+                    <span class="risk-badge {{ item.risk_level }}">{{ risk_labels.get(item.risk_level, item.risk_level) }}</span>
+                </div>
+                <span class="arrow">▼</span>
+            </div>
+            <div class="critique-body">
+                <div class="critique-detail">
+                    <strong>涉及内容：</strong>
+                </div>
+                <div class="quote-block">{{ item.quote }}</div>
+                <div class="critique-detail">
+                    <strong>位置：</strong>{{ item.location }}
+                </div>
+                <div class="critique-detail">
+                    <strong>修改建议：</strong>{{ item.suggestion }}
+                </div>
+                <div class="critique-detail">
+                    <strong>置信度：</strong>{{ "%.0f"|format(item.confidence * 100) }}%
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if record_text_preview %}
+    <div class="preview-section">
+        <h2>📄 病历文本预览</h2>
+        <div class="preview-text">{{ record_text_preview }}</div>
+    </div>
+    {% endif %}
+
+    <footer>
+        <p>由 <strong>emr-pre-defense-inspector</strong> 生成 · 病历自我防御预检器</p>
+    </footer>
+
+    <script>
+        function toggleCard(card) {
+            card.classList.toggle('open');
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            html.setAttribute('data-theme', newTheme);
+
+            const btn = document.querySelector('.theme-toggle');
+            btn.textContent = newTheme === 'light' ? '🌙 暗黑模式' : '☀️ 亮色模式';
+        }
+
+        // Auto-open high-risk items
+        document.querySelectorAll('.critique-card').forEach(card => {
+            const badge = card.querySelector('.risk-badge');
+            if (badge && badge.classList.contains('high')) {
+                card.classList.add('open');
+            }
+        });
+    </script>
+</body>
+</html>

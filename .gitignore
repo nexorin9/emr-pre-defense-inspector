@@ -1,0 +1,56 @@
+# Environment
+.env
+.venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Linting
+.ruff_cache/
+.mypy_cache/
+
+# Logs
+logs/
+*.log
+
+# Data
+data/*.json
+data/*.txt
+!data/sample_*.txt
+
+# Cache
+.cache/
+*.tmp
+*.temp
+
+# Round metadata (DO NOT COMMIT)
+score.json
+progress.txt
+ideas.md
+research.md
+CLAUDE.md
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
